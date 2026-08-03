@@ -1,0 +1,18 @@
+dataset_name: "NCC 2025 Volume One"
+dataset_version: "v1.2"
+source_type: "public download"
+source_url: "https://data.gov.au/data/dataset/9655eee9-da6a-4727-8514-83bab03ec318/resource/2ae4c72d-99b3-4956-97d3-a7eabffe8da8/download/ncc-2025-volume-one-v1.2.zip"
+downloaded_date: "2026-08-03"
+local_raw_path: "data/raw/ncc-2025-volume-one-v1.2"
+included_files:
+  contents_xml: true
+  xsd_schemas: true
+  svg_images: true
+  prepared_graph: false
+  student_project_guide: false
+  supplied_code: false
+  supplied_tests: false
+redistribution_status: "To be verified before publishing raw files"
+notes: >
+  Public NCC 2025 Volume One XML release used as the initial source corpus.
+  Raw files are excluded from Git and preserved without modification.
