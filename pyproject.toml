@@ -1,0 +1,65 @@
+[project]
+name = "ncc-grounded-graph-rag"
+version = "0.1.0"
+description = "Grounded Graph-RAG assistant for navigating the National Construction Code 2025."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "lxml>=6.1,<7",
+    "networkx>=3.6,<4",
+    "pydantic>=2.13,<3",
+    "pydantic-settings>=2.14,<3",
+    "pyyaml>=6.0,<7",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3,<8",
+    "mypy>=2.3,<3",
+    "pytest>=9.1,<10",
+    "pytest-cov>=7.1,<8",
+    "ruff>=0.16,<1",
+    "types-pyyaml>=6.0,<7",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ncc_grounded_graph_rag"
+module-root = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+    "RUF",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "scripts"]
+warn_unused_configs = true

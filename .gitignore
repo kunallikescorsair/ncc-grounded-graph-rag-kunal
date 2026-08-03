@@ -1,0 +1,62 @@
+# Python environments
+.venv/
+venv/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# VS Code local state
+.vscode/*.log
+
+# Raw and generated data
+data/raw/*
+!data/raw/.gitkeep
+
+data/interim/*
+!data/interim/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated artifacts
+artifacts/reports/*
+!artifacts/reports/.gitkeep
+
+artifacts/graphs/*
+!artifacts/graphs/.gitkeep
+
+artifacts/indexes/*
+!artifacts/indexes/.gitkeep
+
+artifacts/evaluations/*
+!artifacts/evaluations/.gitkeep
+
+# Model and vector-store files
+*.bin
+*.onnx
+*.safetensors
+*.faiss
+*.index
+chroma_data/
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
