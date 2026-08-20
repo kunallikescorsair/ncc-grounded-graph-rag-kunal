@@ -19,7 +19,7 @@ class RetrievalResult(BaseModel):
     record_type: EvidenceType
     source_order: int = Field(ge=0)
 
-    score: float = Field(ge=0.0)
+    score: float
 
     sptc: str | None
     title: str | None
@@ -42,3 +42,31 @@ class LexicalSearchResponse(BaseModel):
     result_count: int = Field(ge=0)
 
     results: list[RetrievalResult]
+
+
+class VectorSearchResponse(BaseModel):
+    """Complete response from vector retrieval."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str
+    model_name: str
+
+    top_k: int = Field(ge=1)
+    result_count: int = Field(ge=0)
+
+    results: list[RetrievalResult]
+
+
+class VectorIndexSummary(BaseModel):
+    """Summary of a persisted canonical vector index."""
+
+    model_config = ConfigDict(frozen=True)
+
+    model_name: str
+    query_prefix: str
+
+    record_count: int = Field(ge=0)
+    embedding_dimension: int = Field(ge=1)
+
+    index_path: str
