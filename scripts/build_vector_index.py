@@ -3,6 +3,9 @@
 import argparse
 from pathlib import Path
 
+from ncc_grounded_graph_rag.retrieval.scope import (
+    select_answer_bearing_records,
+)
 from ncc_grounded_graph_rag.retrieval.vector import (
     DEFAULT_MODEL_NAME,
     SentenceTransformerBGEEncoder,
@@ -57,7 +60,9 @@ def main() -> None:
 
     report_path = project_root / "artifacts" / "reports" / "vector_index_summary.json"
 
-    records = load_canonical_records(canonical_records_path)
+    all_records = load_canonical_records(canonical_records_path)
+
+    records = select_answer_bearing_records(all_records)
 
     encoder = SentenceTransformerBGEEncoder(
         model_name=args.model,

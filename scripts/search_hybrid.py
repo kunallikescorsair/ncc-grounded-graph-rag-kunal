@@ -11,6 +11,9 @@ from ncc_grounded_graph_rag.retrieval.hybrid import (
 from ncc_grounded_graph_rag.retrieval.lexical import (
     BM25LexicalRetriever,
 )
+from ncc_grounded_graph_rag.retrieval.scope import (
+    select_answer_bearing_records,
+)
 from ncc_grounded_graph_rag.retrieval.vector import (
     SentenceTransformerBGEEncoder,
     VectorRetriever,
@@ -106,7 +109,9 @@ def main() -> None:
 
     index_path = project_root / "artifacts" / "indexes" / "ncc_bge_small_en_v1_5.npz"
 
-    records = load_canonical_records(canonical_records_path)
+    all_records = load_canonical_records(canonical_records_path)
+
+    records = select_answer_bearing_records(all_records)
 
     lexical_retriever = BM25LexicalRetriever(records)
 

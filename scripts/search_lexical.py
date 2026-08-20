@@ -6,6 +6,9 @@ from pathlib import Path
 from ncc_grounded_graph_rag.retrieval.lexical import (
     BM25LexicalRetriever,
 )
+from ncc_grounded_graph_rag.retrieval.scope import (
+    select_answer_bearing_records,
+)
 from ncc_grounded_graph_rag.validation.record_integrity import (
     load_canonical_records,
 )
@@ -54,8 +57,9 @@ def main() -> None:
 
     canonical_records_path = project_root / "data" / "processed" / "canonical_records.jsonl"
 
-    records = load_canonical_records(canonical_records_path)
+    all_records = load_canonical_records(canonical_records_path)
 
+    records = select_answer_bearing_records(all_records)
     retriever = BM25LexicalRetriever(records)
 
     response = retriever.search(

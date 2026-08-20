@@ -3,6 +3,9 @@
 import argparse
 from pathlib import Path
 
+from ncc_grounded_graph_rag.retrieval.scope import (
+    select_answer_bearing_records,
+)
 from ncc_grounded_graph_rag.retrieval.vector import (
     SentenceTransformerBGEEncoder,
     VectorRetriever,
@@ -64,7 +67,9 @@ def main() -> None:
 
     index_path = project_root / "artifacts" / "indexes" / "ncc_bge_small_en_v1_5.npz"
 
-    records = load_canonical_records(canonical_records_path)
+    all_records = load_canonical_records(canonical_records_path)
+
+    records = select_answer_bearing_records(all_records)
 
     index = load_vector_index(index_path)
 
