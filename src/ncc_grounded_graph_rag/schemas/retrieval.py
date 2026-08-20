@@ -70,3 +70,38 @@ class VectorIndexSummary(BaseModel):
     embedding_dimension: int = Field(ge=1)
 
     index_path: str
+
+
+class HybridRetrievalResult(RetrievalResult):
+    """One RRF-fused lexical/vector retrieval result."""
+
+    lexical_rank: int | None = Field(
+        default=None,
+        ge=1,
+    )
+
+    vector_rank: int | None = Field(
+        default=None,
+        ge=1,
+    )
+
+    lexical_score: float | None = None
+    vector_score: float | None = None
+
+
+class HybridSearchResponse(BaseModel):
+    """Complete response from hybrid RRF retrieval."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str
+
+    top_k: int = Field(ge=1)
+    candidate_k: int = Field(ge=1)
+    rrf_k: int = Field(ge=1)
+
+    lexical_result_count: int = Field(ge=0)
+    vector_result_count: int = Field(ge=0)
+    result_count: int = Field(ge=0)
+
+    results: list[HybridRetrievalResult]
