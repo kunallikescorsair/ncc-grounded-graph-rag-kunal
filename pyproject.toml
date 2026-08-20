@@ -16,6 +16,7 @@ dependencies = [
 dev = [
     "ipykernel>=7.3,<8",
     "mypy>=2.3,<3",
+    "nbstripout>=0.9.1",
     "pytest>=9.1,<10",
     "pytest-cov>=7.1,<8",
     "ruff>=0.16,<1",
