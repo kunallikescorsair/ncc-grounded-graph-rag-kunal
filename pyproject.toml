@@ -19,6 +19,7 @@ dev = [
     "pytest>=9.1,<10",
     "pytest-cov>=7.1,<8",
     "ruff>=0.16,<1",
+    "types-networkx>=3.6.1.20260728",
     "types-pyyaml>=6.0,<7",
 ]
 
