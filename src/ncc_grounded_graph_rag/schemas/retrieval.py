@@ -1,5 +1,7 @@
 """Schemas shared by NCC retrieval components."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from ncc_grounded_graph_rag.schemas.evidence import (
@@ -105,3 +107,63 @@ class HybridSearchResponse(BaseModel):
     result_count: int = Field(ge=0)
 
     results: list[HybridRetrievalResult]
+
+
+type GraphContextSource = Literal[
+    "vector_seed",
+    "parent",
+    "child",
+    "sibling",
+    "reference",
+]
+
+
+class GraphContextOrigin(BaseModel):
+    """Explain why evidence entered graph-expanded context."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source: GraphContextSource
+
+    seed_record_id: str
+    seed_rank: int = Field(ge=1)
+    seed_score: float
+
+    graph_distance: int = Field(
+        ge=0,
+        le=2,
+    )
+
+
+class GraphContextEvidence(BaseModel):
+    """One canonical evidence record in graph-expanded context."""
+
+    model_config = ConfigDict(frozen=True)
+
+    record_id: str
+    record_type: EvidenceType
+    source_order: int = Field(ge=0)
+
+    sptc: str | None
+    title: str | None
+
+    citation: str
+    text: str
+
+    origins: list[GraphContextOrigin] = Field(min_length=1)
+
+
+class GraphContextSearchResponse(BaseModel):
+    """BGE seeds plus bounded graph-expanded NCC evidence."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str
+
+    seed_k: int = Field(ge=1)
+    context_limit: int = Field(ge=1)
+
+    seed_count: int = Field(ge=0)
+    context_count: int = Field(ge=0)
+
+    evidence: list[GraphContextEvidence]
