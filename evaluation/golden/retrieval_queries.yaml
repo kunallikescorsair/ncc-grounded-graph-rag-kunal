@@ -1,0 +1,30 @@
+queries:
+  - query_id: class_2_definition
+    query: "What is a Class 2 building?"
+    relevant_record_ids:
+      - "_6231414e-8e29-4f22-bf69-2f5a50590f06"
+    notes: "A6G3(1) normative Class 2 building definition."
+
+  - query_id: class_2_separate_dwelling
+    query: "Must each sole-occupancy unit in a Class 2 building be a separate dwelling?"
+    relevant_record_ids:
+      - "_ad91da2c-eff5-4d43-abe7-77ab4c8d2a78"
+    notes: "A6G3(2) requirement for each sole-occupancy unit."
+
+  - query_id: accessible_sanitary_facilities
+    query: "What accessible sanitary facilities are required in an accessible building?"
+    relevant_record_ids:
+      - "_508885b8-6e33-4723-a2a3-f555e422edbc"
+    notes: "F4D5(1) substantive accessible sanitary facilities requirement."
+
+  - query_id: frl_definition
+    query: "What does FRL stand for?"
+    relevant_record_ids:
+      - "_e04de7f1-68f1-496d-bf58-a7ea914516b6"
+    notes: "NCC glossary abbreviation for Fire Resistance Level."
+
+  - query_id: incipient_fire_spread
+    query: "What does resistance to the incipient spread of fire mean?"
+    relevant_record_ids:
+      - "_f752a139-db74-4c31-bb0e-3a7b947502d4"
+    notes: "NCC explanatory definition of resistance to the incipient spread of fire."
