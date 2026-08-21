@@ -140,15 +140,15 @@ class GraphContextRetriever:
         seed_rank: int,
         seed_score: float,
         graph_distance: int,
-    ) -> None:
+    ) -> bool:
         """Add one answer-bearing evidence candidate."""
         record = self._records_by_id.get(record_id)
 
         if record is None:
-            return
+            return False
 
         if not is_answer_bearing_type(record.record_type):
-            return
+            return False
 
         candidate = candidates.get(record_id)
 
@@ -167,6 +167,42 @@ class GraphContextRetriever:
             )
         )
 
+        return True
+
+    def _add_expansion_candidate(
+        self,
+        candidates: dict[
+            str,
+            _ContextCandidate,
+        ],
+        expansion_record_ids: list[str],
+        record_id: str,
+        source: GraphContextSource,
+        seed_record_id: str,
+        seed_rank: int,
+        seed_score: float,
+        graph_distance: int,
+    ) -> None:
+        """Add evidence and preserve local per-seed expansion order."""
+        added = self._add_candidate(
+            candidates=candidates,
+            record_id=record_id,
+            source=source,
+            seed_record_id=seed_record_id,
+            seed_rank=seed_rank,
+            seed_score=seed_score,
+            graph_distance=graph_distance,
+        )
+
+        if not added:
+            return
+
+        if record_id == seed_record_id:
+            return
+
+        if record_id not in expansion_record_ids:
+            expansion_record_ids.append(record_id)
+
     def _expand_seed(
         self,
         candidates: dict[
@@ -176,16 +212,19 @@ class GraphContextRetriever:
         seed_record_id: str,
         seed_rank: int,
         seed_score: float,
-    ) -> None:
-        """Expand one seed through controlled graph relations."""
+    ) -> list[str]:
+        """Expand one seed in deterministic local-priority order."""
+        expansion_record_ids: list[str] = []
+
         parent_id = get_parent(
             self._graph,
             seed_record_id,
         )
 
         if parent_id is not None:
-            self._add_candidate(
+            self._add_expansion_candidate(
                 candidates=candidates,
+                expansion_record_ids=(expansion_record_ids),
                 record_id=parent_id,
                 source="parent",
                 seed_record_id=seed_record_id,
@@ -194,6 +233,24 @@ class GraphContextRetriever:
                 graph_distance=1,
             )
 
+        child_ids = get_children(
+            self._graph,
+            seed_record_id,
+        )
+
+        for child_id in child_ids:
+            self._add_expansion_candidate(
+                candidates=candidates,
+                expansion_record_ids=(expansion_record_ids),
+                record_id=child_id,
+                source="child",
+                seed_record_id=seed_record_id,
+                seed_rank=seed_rank,
+                seed_score=seed_score,
+                graph_distance=1,
+            )
+
+        if parent_id is not None:
             sibling_ids = get_children(
                 self._graph,
                 parent_id,
@@ -203,31 +260,16 @@ class GraphContextRetriever:
                 if sibling_id == seed_record_id:
                     continue
 
-                self._add_candidate(
+                self._add_expansion_candidate(
                     candidates=candidates,
+                    expansion_record_ids=(expansion_record_ids),
                     record_id=sibling_id,
                     source="sibling",
-                    seed_record_id=seed_record_id,
+                    seed_record_id=(seed_record_id),
                     seed_rank=seed_rank,
                     seed_score=seed_score,
                     graph_distance=2,
                 )
-
-        child_ids = get_children(
-            self._graph,
-            seed_record_id,
-        )
-
-        for child_id in child_ids:
-            self._add_candidate(
-                candidates=candidates,
-                record_id=child_id,
-                source="child",
-                seed_record_id=seed_record_id,
-                seed_rank=seed_rank,
-                seed_score=seed_score,
-                graph_distance=1,
-            )
 
         reference_ids = get_outgoing_references(
             self._graph,
@@ -235,8 +277,9 @@ class GraphContextRetriever:
         )
 
         for reference_id in reference_ids:
-            self._add_candidate(
+            self._add_expansion_candidate(
                 candidates=candidates,
+                expansion_record_ids=(expansion_record_ids),
                 record_id=reference_id,
                 source="reference",
                 seed_record_id=seed_record_id,
@@ -245,32 +288,81 @@ class GraphContextRetriever:
                 graph_distance=1,
             )
 
-    @staticmethod
-    def _candidate_sort_key(
-        candidate: _ContextCandidate,
-    ) -> tuple[
-        int,
-        int,
-        int,
-        int,
-        str,
-    ]:
-        """Rank seeds first, then nearby graph evidence."""
-        best_seed_rank = min(origin.seed_rank for origin in candidate.origins)
+        return expansion_record_ids
 
-        best_distance = min(origin.graph_distance for origin in candidate.origins)
+    def _select_context(
+        self,
+        candidates: dict[
+            str,
+            _ContextCandidate,
+        ],
+        seed_record_ids: list[str],
+        expansions_by_seed: dict[
+            str,
+            list[str],
+        ],
+    ) -> list[_ContextCandidate]:
+        """Select seeds first, then graph evidence fairly by seed."""
+        selected_record_ids: list[str] = []
+        selected_set: set[str] = set()
 
-        best_source_priority = min(_SOURCE_PRIORITY[origin.source] for origin in candidate.origins)
+        # Preserve all vector seeds before graph expansion.
+        for seed_record_id in seed_record_ids:
+            if seed_record_id not in candidates:
+                continue
 
-        is_not_seed = int(not any(origin.source == "vector_seed" for origin in candidate.origins))
+            if seed_record_id in selected_set:
+                continue
 
-        return (
-            is_not_seed,
-            best_seed_rank,
-            best_distance,
-            best_source_priority,
-            candidate.record.record_id,
-        )
+            selected_record_ids.append(seed_record_id)
+
+            selected_set.add(seed_record_id)
+
+            if len(selected_record_ids) >= self._context_limit:
+                return [candidates[record_id] for record_id in selected_record_ids]
+
+        # Each seed gets at most one new graph record per round.
+        cursors = {seed_record_id: 0 for seed_record_id in seed_record_ids}
+
+        while len(selected_record_ids) < self._context_limit:
+            round_added = False
+
+            for seed_record_id in seed_record_ids:
+                expansion_ids = expansions_by_seed.get(
+                    seed_record_id,
+                    [],
+                )
+
+                cursor = cursors[seed_record_id]
+
+                while cursor < len(expansion_ids):
+                    record_id = expansion_ids[cursor]
+
+                    cursor += 1
+
+                    if record_id in selected_set:
+                        continue
+
+                    if record_id not in candidates:
+                        continue
+
+                    selected_record_ids.append(record_id)
+
+                    selected_set.add(record_id)
+
+                    round_added = True
+
+                    break
+
+                cursors[seed_record_id] = cursor
+
+                if len(selected_record_ids) >= self._context_limit:
+                    break
+
+            if not round_added:
+                break
+
+        return [candidates[record_id] for record_id in selected_record_ids]
 
     @staticmethod
     def _sorted_origins(
@@ -291,7 +383,7 @@ class GraphContextRetriever:
         self,
         query: str,
     ) -> GraphContextSearchResponse:
-        """Retrieve BGE seeds and expand their graph context."""
+        """Retrieve BGE seeds and fairly expand graph context."""
         vector_response = self._vector_retriever.search(
             query=query,
             top_k=self._seed_k,
@@ -302,8 +394,10 @@ class GraphContextRetriever:
             _ContextCandidate,
         ] = {}
 
+        seed_record_ids: list[str] = []
+
         for seed in vector_response.results:
-            self._add_candidate(
+            added = self._add_candidate(
                 candidates=candidates,
                 record_id=seed.record_id,
                 source="vector_seed",
@@ -313,20 +407,27 @@ class GraphContextRetriever:
                 graph_distance=0,
             )
 
+            if added and seed.record_id not in seed_record_ids:
+                seed_record_ids.append(seed.record_id)
+
+        expansions_by_seed: dict[
+            str,
+            list[str],
+        ] = {}
+
         for seed in vector_response.results:
-            self._expand_seed(
+            expansions_by_seed[seed.record_id] = self._expand_seed(
                 candidates=candidates,
-                seed_record_id=seed.record_id,
+                seed_record_id=(seed.record_id),
                 seed_rank=seed.rank,
                 seed_score=seed.score,
             )
 
-        ranked_candidates = sorted(
-            candidates.values(),
-            key=self._candidate_sort_key,
+        selected_candidates = self._select_context(
+            candidates=candidates,
+            seed_record_ids=(seed_record_ids),
+            expansions_by_seed=(expansions_by_seed),
         )
-
-        selected_candidates = ranked_candidates[: self._context_limit]
 
         evidence = [
             GraphContextEvidence(

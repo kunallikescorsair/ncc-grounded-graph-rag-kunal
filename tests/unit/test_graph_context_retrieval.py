@@ -51,15 +51,29 @@ _SAMPLE_XML = """
       </subclause>
     </clause>
 
+    
     <clause id="clause-b">
-      <sptc>A1G2</sptc>
-      <title>Secondary clause</title>
+    <sptc>A1G2</sptc>
+    <title>Secondary clause</title>
 
-      <content>
-        <p>Referenced secondary evidence.</p>
-      </content>
+    <subclause id="subclause-b1">
+        <sptc>A1G2</sptc>
+
+        <content>
+        <p>Secondary seed evidence.</p>
+        </content>
+    </subclause>
+
+    <subclause id="subclause-b2">
+        <sptc>A1G2</sptc>
+
+        <content>
+        <p>Secondary sibling evidence.</p>
+        </content>
+    </subclause>
     </clause>
 
+    
     <clause id="clause-c">
       <sptc>A1G3</sptc>
       <title>Unrelated clause</title>
@@ -364,3 +378,93 @@ def test_invalid_graph_context_settings_are_rejected(
             seed_k=5,
             context_limit=4,
         )
+
+
+def test_all_vector_seeds_precede_graph_expansion(
+    tmp_path: Path,
+) -> None:
+    """Every BGE seed should be retained before expanded context."""
+    records, records_by_id = load_fixture(tmp_path)
+
+    graph, _ = build_ncc_graph(records)
+
+    vector = StubVectorRetriever(
+        [
+            make_result(
+                records_by_id["subclause-a1"],
+                rank=1,
+                score=0.9,
+            ),
+            make_result(
+                records_by_id["subclause-b1"],
+                rank=2,
+                score=0.8,
+            ),
+            make_result(
+                records_by_id["clause-c"],
+                rank=3,
+                score=0.7,
+            ),
+        ]
+    )
+
+    retriever = GraphContextRetriever(
+        records=records,
+        graph=graph,
+        vector_retriever=vector,
+        seed_k=3,
+        context_limit=3,
+    )
+
+    response = retriever.search("test query")
+
+    assert [evidence.record_id for evidence in response.evidence] == [
+        "subclause-a1",
+        "subclause-b1",
+        "clause-c",
+    ]
+
+
+def test_graph_expansion_is_round_robin_across_seeds(
+    tmp_path: Path,
+) -> None:
+    """One seed must not monopolize the context budget."""
+    records, records_by_id = load_fixture(tmp_path)
+
+    graph, _ = build_ncc_graph(records)
+
+    vector = StubVectorRetriever(
+        [
+            make_result(
+                records_by_id["subclause-a1"],
+                rank=1,
+                score=0.9,
+            ),
+            make_result(
+                records_by_id["subclause-b1"],
+                rank=2,
+                score=0.8,
+            ),
+        ]
+    )
+
+    retriever = GraphContextRetriever(
+        records=records,
+        graph=graph,
+        vector_retriever=vector,
+        seed_k=2,
+        context_limit=6,
+    )
+
+    response = retriever.search("test query")
+
+    returned_ids = [evidence.record_id for evidence in response.evidence]
+
+    assert returned_ids == [
+        "subclause-a1",
+        "subclause-b1",
+        "clause-a",
+        "clause-b",
+        "subclause-a2",
+        "subclause-b2",
+    ]
