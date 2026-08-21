@@ -1,0 +1,50 @@
+queries:
+  - query_id: class_2_definition
+    query: "What is a Class 2 building?"
+    primary_record_ids:
+      - "_6231414e-8e29-4f22-bf69-2f5a50590f06"
+    support_record_ids:
+      - "_759a8632-858b-4732-8105-c8ecb30ff64d"
+      - "_ad91da2c-eff5-4d43-abe7-77ab4c8d2a78"
+      - "_d2c89488-8a36-464b-94f6-a91d0f5a6c9c"
+      - "_acd08f0a-f216-4f9a-b175-2342dee41562"
+    notes: >
+      Primary definition is A6G3(1). Supporting context includes the
+      A6G3 provision, A6G3(2), the sole-occupancy unit definition,
+      and the explanatory Class 2 callout.
+
+  - query_id: fire_isolated_exit_automatic_closing
+    query: "What must initiate the automatic closing of a fire door to a fire-isolated exit?"
+    primary_record_ids:
+      - "_ce8c48bc-d87d-4014-9ccb-0c3303d52aa0"
+    support_record_ids:
+      - "_5d552bf5-65da-4b78-ac3e-d4595efa5196"
+      - "_c1586c66-e882-4ad4-b6b4-65eb4e175b73"
+      - "_579921fa-3e69-4e58-8158-dc26d8b29846"
+      - "_ac370c9b-7389-4daa-ac5b-338e11dc43e7"
+    notes: >
+      Primary answer is C4D9(2). Supporting context includes the C4D9
+      provision, C4D9(1), C4D9(3), and the NCC glossary definition
+      of Automatic.
+
+  - query_id: prevention_of_fire_spread
+    query: "What safeguards must a building provide to prevent the spread of fire?"
+    primary_record_ids:
+      - "_161f6f8a-f182-46c2-a488-b43da8741b38"
+    support_record_ids:
+      - "_58ff292c-47a2-41b3-9a9b-038317c567de"
+      - "_457a2d26-22a7-4953-806b-a58049b3879e"
+    notes: >
+      Primary answer is C1F2(1). Supporting context includes the C1F2
+      provision and its applicability callout.
+
+  - query_id: fire_smoke_health_care
+    query: "What fire and smoke protection is required for health and residential care buildings?"
+    primary_record_ids:
+      - "_2379b5ff-5042-492b-9e93-161b992ccfae"
+    support_record_ids:
+      - "_1240d4bc-15fa-47c2-9400-73e465b10f12"
+      - "_a96e8e34-53d2-439b-a0ac-792484901aac"
+    notes: >
+      Primary answer is C1P3(1). Supporting context includes the C1P3
+      provision and its Class 9a/Class 9c applicability callout.
