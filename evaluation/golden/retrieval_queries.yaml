@@ -28,3 +28,51 @@ queries:
     relevant_record_ids:
       - "_f752a139-db74-4c31-bb0e-3a7b947502d4"
     notes: "NCC explanatory definition of resistance to the incipient spread of fire."
+
+  - query_id: class_7_carpark
+    query: "Which building classification includes a carpark?"
+    relevant_record_ids:
+      - "_35336a37-c39b-4f9e-8be9-e3786c241657"
+    notes: "A6G8(2) identifies Class 7a as a carpark."
+
+  - query_id: structural_stability_during_fire
+    query: "Why must a building maintain structural stability during a fire?"
+    relevant_record_ids:
+      - "_95edc785-bbf2-4f53-bf40-298604a0f71d"
+    notes: "C1F1(1) describes structural stability during fire for evacuation, fire brigade intervention and protection of other property."
+
+  - query_id: prevention_of_fire_spread
+    query: "What safeguards must a building provide to prevent the spread of fire?"
+    relevant_record_ids:
+      - "_161f6f8a-f182-46c2-a488-b43da8741b38"
+    notes: "C1F2(1) functional statement on prevention of fire spread."
+
+  - query_id: fire_smoke_health_care
+    query: "What fire and smoke protection is required for health and residential care buildings?"
+    relevant_record_ids:
+      - "_2379b5ff-5042-492b-9e93-161b992ccfae"
+    notes: "C1P3(1) requires protection from fire and smoke to allow orderly evacuation."
+
+  - query_id: fire_isolated_exit_door
+    query: "How must a doorway opening to a fire-isolated stairway, passageway or ramp be protected?"
+    relevant_record_ids:
+      - "_c1586c66-e882-4ad4-b6b4-65eb4e175b73"
+    notes: "C4D9(1) specifies fire-door protection for doorways opening to fire-isolated exits."
+
+  - query_id: fire_isolated_exit_automatic_closing
+    query: "What must initiate the automatic closing of a fire door to a fire-isolated exit?"
+    relevant_record_ids:
+      - "_ce8c48bc-d87d-4014-9ccb-0c3303d52aa0"
+    notes: "C4D9(2) specifies detector activation for automatic-closing operation."
+
+  - query_id: sanitary_pipe_penetration
+    query: "What is required when a metal or UPVC pipe penetrates the floor of a sanitary compartment?"
+    relevant_record_ids:
+      - "_34d78333-0e20-4aae-95b3-f32ab7eff90d"
+    notes: "S13C4(1) specifies opening and fire-stopping requirements for pipe penetrations."
+
+  - query_id: sanitary_compartment_wet_area
+    query: "What waterproofing requirements apply to sanitary compartments in Class 5 to 9 buildings?"
+    relevant_record_ids:
+      - "_4867801e-8f43-40ec-8acd-a5c2c9abed7e"
+    notes: "F2D2(2) requires relevant building elements to be water resistant or waterproof."
