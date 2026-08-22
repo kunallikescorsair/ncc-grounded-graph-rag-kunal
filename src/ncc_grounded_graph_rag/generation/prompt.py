@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from ncc_grounded_graph_rag.generation.policy import (
+    ABSTENTION_PREFIX,
+)
 from ncc_grounded_graph_rag.schemas.answer import (
     GroundedContextPacket,
     GroundedEvidenceItem,
@@ -104,16 +107,16 @@ def build_grounded_prompt(
 
     answer_instructions = "\n".join(
         [
-            ("Answer only from the NCC evidence above."),
+            "Answer only from the NCC evidence above.",
             "",
-            ("Use [E#] citations immediately after the claims they support."),
+            "Use [E#] citations immediately after the claims they support.",
             ("Multiple evidence records may be cited when necessary, for example [E2][E5]."),
             ("Do not cite an evidence identifier that is not present above."),
             ("Do not invent NCC provisions or fill gaps from memory."),
             (
                 "If the evidence does not adequately answer the "
-                "question, say that the supplied evidence is "
-                "insufficient."
+                "question, begin the answer exactly with "
+                f"{ABSTENTION_PREFIX}"
             ),
         ]
     )

@@ -1,5 +1,7 @@
 """Schemas for grounded NCC answer generation."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from ncc_grounded_graph_rag.schemas.evidence import (
@@ -94,3 +96,25 @@ class CitationValidationReport(BaseModel):
     malformed_citations: list[str]
 
     citations: list[ValidatedEvidenceCitation]
+
+
+type GroundingDecision = Literal[
+    "accepted",
+    "abstained",
+    "blocked",
+]
+
+
+class GroundingPolicyReport(BaseModel):
+    """Deterministic decision about one grounded model answer."""
+
+    model_config = ConfigDict(frozen=True)
+
+    decision: GroundingDecision
+
+    is_acceptable: bool
+    is_abstention: bool
+
+    reason: str = Field(min_length=1)
+
+    citation_validation: CitationValidationReport

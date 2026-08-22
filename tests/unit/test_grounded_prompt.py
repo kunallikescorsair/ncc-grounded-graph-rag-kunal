@@ -113,4 +113,4 @@ def test_empty_evidence_prompt_forces_abstention_path() -> None:
 
     assert "No NCC evidence records were retrieved." in prompt.user_prompt
 
-    assert "evidence is insufficient" in prompt.user_prompt
+    assert "INSUFFICIENT_EVIDENCE:" in prompt.user_prompt

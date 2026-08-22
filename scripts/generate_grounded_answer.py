@@ -5,14 +5,14 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from ncc_grounded_graph_rag.generation.citations import (
-    validate_answer_citations,
-)
 from ncc_grounded_graph_rag.generation.context import (
     build_grounded_context,
 )
 from ncc_grounded_graph_rag.generation.generator import (
     GroundedAnswerGenerator,
+)
+from ncc_grounded_graph_rag.generation.policy import (
+    evaluate_grounding_policy,
 )
 from ncc_grounded_graph_rag.graph.builder import (
     build_ncc_graph,
@@ -147,10 +147,12 @@ def main() -> None:
 
     result = generator.generate(context)
 
-    validation = validate_answer_citations(
+    policy = evaluate_grounding_policy(
         result,
         context,
     )
+
+    validation = policy.citation_validation
 
     print(
         "Model:",
@@ -172,6 +174,24 @@ def main() -> None:
     print("===== RAW GROUNDED ANSWER =====")
 
     print(result.answer_text)
+
+    print()
+    print("===== GROUNDING POLICY =====")
+
+    print(
+        "Decision:",
+        policy.decision,
+    )
+
+    print(
+        "Acceptable:",
+        policy.is_acceptable,
+    )
+
+    print(
+        "Reason:",
+        policy.reason,
+    )
 
     print()
     print("===== CITATION VALIDATION =====")
