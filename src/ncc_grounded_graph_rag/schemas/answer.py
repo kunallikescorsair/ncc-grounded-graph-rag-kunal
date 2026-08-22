@@ -1,0 +1,55 @@
+"""Schemas for grounded NCC answer generation."""
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ncc_grounded_graph_rag.schemas.evidence import (
+    EvidenceType,
+)
+from ncc_grounded_graph_rag.schemas.retrieval import (
+    GraphContextOrigin,
+)
+
+
+class GroundedEvidenceItem(BaseModel):
+    """One canonical NCC record exposed to answer generation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    evidence_id: str = Field(pattern=r"^E[1-9]\d*$")
+
+    record_id: str
+    record_type: EvidenceType
+    source_order: int = Field(ge=0)
+
+    sptc: str | None
+    title: str | None
+
+    citation: str
+    text: str
+
+    origins: list[GraphContextOrigin] = Field(min_length=1)
+
+
+class GroundedContextPacket(BaseModel):
+    """Ordered NCC evidence supplied to answer generation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str = Field(min_length=1)
+
+    evidence_count: int = Field(ge=0)
+
+    evidence: list[GroundedEvidenceItem]
+
+
+class GroundedPromptPayload(BaseModel):
+    """Deterministic prompts created from grounded NCC evidence."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str = Field(min_length=1)
+
+    evidence_count: int = Field(ge=0)
+
+    system_prompt: str = Field(min_length=1)
+    user_prompt: str = Field(min_length=1)
