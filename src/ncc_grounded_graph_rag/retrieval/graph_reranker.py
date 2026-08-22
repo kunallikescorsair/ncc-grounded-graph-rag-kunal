@@ -34,7 +34,7 @@ def _vector_seed_rank(
     return min(ranks)
 
 
-def _graph_score(
+def graph_provenance_score(
     evidence: GraphContextEvidence,
 ) -> float:
     """Score graph-added evidence using deterministic provenance signals."""
@@ -119,7 +119,7 @@ class GraphContextReranker:
         graph_evidence = sorted(
             graph_evidence,
             key=lambda evidence: (
-                -_graph_score(evidence),
+                -graph_provenance_score(evidence),
                 _best_graph_seed_rank(evidence),
                 evidence.source_order,
                 evidence.record_id,
