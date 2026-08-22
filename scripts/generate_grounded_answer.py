@@ -5,6 +5,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from ncc_grounded_graph_rag.generation.citations import (
+    validate_answer_citations,
+)
 from ncc_grounded_graph_rag.generation.context import (
     build_grounded_context,
 )
@@ -144,6 +147,11 @@ def main() -> None:
 
     result = generator.generate(context)
 
+    validation = validate_answer_citations(
+        result,
+        context,
+    )
+
     print(
         "Model:",
         result.model_name,
@@ -164,6 +172,36 @@ def main() -> None:
     print("===== RAW GROUNDED ANSWER =====")
 
     print(result.answer_text)
+
+    print()
+    print("===== CITATION VALIDATION =====")
+
+    print(
+        "Valid:",
+        validation.is_valid,
+    )
+
+    print(
+        "Cited evidence IDs:",
+        (", ".join(validation.cited_evidence_ids) or "none"),
+    )
+
+    print(
+        "Invalid evidence IDs:",
+        (", ".join(validation.invalid_evidence_ids) or "none"),
+    )
+
+    print(
+        "Malformed citations:",
+        (", ".join(validation.malformed_citations) or "none"),
+    )
+
+    if validation.citations:
+        print()
+        print("Resolved NCC citations:")
+
+        for citation in validation.citations:
+            print(f"  [{citation.evidence_id}] {citation.citation}")
 
 
 if __name__ == "__main__":

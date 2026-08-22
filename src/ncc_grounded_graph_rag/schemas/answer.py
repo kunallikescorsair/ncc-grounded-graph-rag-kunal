@@ -67,3 +67,30 @@ class GroundedGenerationResult(BaseModel):
     evidence_ids: list[str]
 
     answer_text: str = Field(min_length=1)
+
+
+class ValidatedEvidenceCitation(BaseModel):
+    """One model citation resolved to canonical NCC evidence."""
+
+    model_config = ConfigDict(frozen=True)
+
+    evidence_id: str = Field(pattern=r"^E[1-9]\d*$")
+
+    record_id: str
+    citation: str
+
+
+class CitationValidationReport(BaseModel):
+    """Validation of [E#] citations in one generated answer."""
+
+    model_config = ConfigDict(frozen=True)
+
+    is_valid: bool
+
+    citation_count: int = Field(ge=0)
+
+    cited_evidence_ids: list[str]
+    invalid_evidence_ids: list[str]
+    malformed_citations: list[str]
+
+    citations: list[ValidatedEvidenceCitation]
