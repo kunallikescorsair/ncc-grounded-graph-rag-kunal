@@ -48,3 +48,95 @@ queries:
     notes: >
       Primary answer is C1P3(1). Supporting context includes the C1P3
       provision and its Class 9a/Class 9c applicability callout.
+  - query_id: accessible_sanitary_facilities
+    query: "What accessible sanitary facilities are required?"
+    primary_record_ids:
+      - "_508885b8-6e33-4723-a2a3-f555e422edbc"
+    support_record_ids:
+      - "_8e2ccc16-9ec9-459e-baa5-02a1d7a48453"
+      - "_de6871e4-5040-45d3-a57b-32c157a96aef"
+      - "_33ad92a5-cefd-47c8-b097-862b36f1093a"
+      - "_65ebcb8d-f8c8-4d6f-9c51-983181aa4992"
+    notes: >
+      Primary answer is F4D5(1). Supporting evidence includes the F4D5
+      provision and its direct references to accessible building parts,
+      accessible unisex sanitary compartments, and accessible unisex showers.
+
+  - query_id: frl_meaning
+    query: "What does FRL mean?"
+    primary_record_ids:
+      - "_e04de7f1-68f1-496d-bf58-a7ea914516b6"
+    support_record_ids:
+      - "_39cf18d8-259c-4c88-81d5-db7a127feed7"
+      - "_506ca3a8-3ffe-4b1b-93db-37266ae1fedb"
+      - "_4f47ab4d-35df-47b0-ba07-b167e4a56bd0"
+      - "_b82f78d0-4656-4aa6-a223-7e52301ea308"
+      - "_4ba3a97c-1f0d-482a-9e20-e3073c6daa87"
+    notes: >
+      Primary evidence expands the FRL abbreviation. Supporting evidence
+      gives the full fire-resistance level definition, its three criteria
+      of structural adequacy, integrity and insulation, and the explanatory
+      note describing dash notation.
+
+  - query_id: class_7a_carpark
+    query: "What is a Class 7a carpark?"
+    primary_record_ids:
+      - "_35336a37-c39b-4f9e-8be9-e3786c241657"
+    support_record_ids:
+      - "_dae0b059-8a80-4651-a68a-a52cdd55f8f2"
+      - "_4b0aca36-e97c-44e4-be67-fe5cdbce9070"
+      - "_1b0c2237-d3d4-4981-97b8-209936e55520"
+      - "_84e05400-4ebb-4a6c-8fb5-ed1cab66b9ab"
+    notes: >
+      Primary answer is A6G8(2), which classifies Class 7a as a carpark.
+      Supporting evidence includes the A6G8 provision, explanatory Class 7
+      callout, NCC definition of carpark, and A6G8(1).
+
+  - query_id: structural_stability_during_fire
+    query: "What safeguards must provide structural stability during a fire?"
+    primary_record_ids:
+      - "_95edc785-bbf2-4f53-bf40-298604a0f71d"
+    support_record_ids:
+      - "_64f78a1e-3dd1-453d-a382-978e1c2b1e9f"
+      - "_90b781bf-c489-4ab2-9d17-032f74023bc3"
+      - "_cc69b717-0915-4071-87d9-176353f8cc9a"
+      - "_ffbca87e-eb18-4463-a6fb-e59b79881fa3"
+    notes: >
+      Primary answer is C1F1(1). Supporting evidence includes the C1F1
+      provision, the related C1P1 performance requirement, and definitions
+      referenced by the provision for fire brigade and other property.
+
+  - query_id: sanitary_pipe_penetration
+    query: "What are the requirements for pipe penetrations in a sanitary compartment?"
+    primary_record_ids:
+      - "_34d78333-0e20-4aae-95b3-f32ab7eff90d"
+    support_record_ids:
+      - "_ebde716f-3a46-418e-886b-58bf766c9d98"
+      - "_45cba654-ac1c-4025-bdf2-f47c1d985955"
+      - "_86c5cb34-f4d4-4211-9fe4-042c05ad5c50"
+      - "_b30a308f-eb9f-4549-a6c1-19d5f32a5272"
+    notes: >
+      Primary answer is S13C4(1). Supporting evidence includes its parent
+      provision, the directly referenced C4D15(2) service-opening
+      requirements, fire-stopping context, and the definition of sanitary
+      compartment.
+
+  - query_id: sanitary_compartment_wet_area
+    query: "What wet area requirements apply to a sanitary compartment?"
+    primary_record_ids:
+      - "_cd6cce55-62fc-49bf-8dc7-c35229d95742"
+      - "_4867801e-8f43-40ec-8acd-a5c2c9abed7e"
+      - "_e3abba17-6f73-46ec-95d8-c9d1860b96d0"
+    support_record_ids:
+      - "_fce82688-1bd7-48e6-8d2a-6cabc7c3d375"
+      - "_3135b89f-46a4-48ca-a603-3e15b5ad9c6e"
+      - "_28f0fa3d-c51f-4413-8274-97824adf4971"
+      - "_b30a308f-eb9f-4549-a6c1-19d5f32a5272"
+      - "_02296d09-c6a7-41f4-a398-1f059045818c"
+      - "_787642fb-810b-4dc9-8ea9-f54fcfbc19e1"
+    notes: >
+      The general question spans both the wet-area Performance Requirement
+      and class-dependent Deemed-to-Satisfy provisions. Primary evidence
+      therefore includes F2P2(1), F2D2(1), and F2D2(2). Supporting evidence
+      includes their provision parents and the definitions of wet area,
+      sanitary compartment, waterproof and water resistant.
