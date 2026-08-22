@@ -53,3 +53,17 @@ class GroundedPromptPayload(BaseModel):
 
     system_prompt: str = Field(min_length=1)
     user_prompt: str = Field(min_length=1)
+
+
+class GroundedGenerationResult(BaseModel):
+    """Raw model answer produced from a grounded NCC context."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str = Field(min_length=1)
+    model_name: str = Field(min_length=1)
+
+    evidence_count: int = Field(ge=0)
+    evidence_ids: list[str]
+
+    answer_text: str = Field(min_length=1)
