@@ -11,26 +11,46 @@ from ncc_grounded_graph_rag.schemas.answer import (
     ValidatedEvidenceCitation,
 )
 
-_VALID_CITATION_PATTERN = re.compile(r"\[E([1-9]\d*)\]")
+_SINGLE_EVIDENCE_ID_PATTERN = re.compile(r"E[1-9]\d*")
+
+_GROUPED_CITATION_CONTENT_PATTERN = re.compile(r"E[1-9]\d*(?:\s*,\s*E[1-9]\d*)*")
 
 _EVIDENCE_LIKE_PATTERN = re.compile(r"\[E[^\]]*\]")
+
+
+def _extract_ids_from_token(
+    token: str,
+) -> list[str]:
+    """Extract evidence IDs from one valid citation token."""
+    content = token[1:-1]
+
+    if not _GROUPED_CITATION_CONTENT_PATTERN.fullmatch(content):
+        return []
+
+    return _SINGLE_EVIDENCE_ID_PATTERN.findall(content)
 
 
 def extract_evidence_ids(
     answer_text: str,
 ) -> list[str]:
-    """Extract validly formatted [E#] IDs in first-occurrence order."""
+    """Extract valid [E#] citations in first-occurrence order.
+
+    Both canonical adjacent citations such as [E1][E2]
+    and grouped citations such as [E1, E2] are accepted.
+    """
     seen: set[str] = set()
     evidence_ids: list[str] = []
 
-    for match in _VALID_CITATION_PATTERN.finditer(answer_text):
-        evidence_id = f"E{match.group(1)}"
+    for match in _EVIDENCE_LIKE_PATTERN.finditer(answer_text):
+        token = match.group(0)
 
-        if evidence_id in seen:
-            continue
+        for evidence_id in _extract_ids_from_token(token):
+            if evidence_id in seen:
+                continue
 
-        seen.add(evidence_id)
-        evidence_ids.append(evidence_id)
+            seen.add(evidence_id)
+
+            evidence_ids.append(evidence_id)
 
     return evidence_ids
 
@@ -38,20 +58,23 @@ def extract_evidence_ids(
 def extract_malformed_citations(
     answer_text: str,
 ) -> list[str]:
-    """Return malformed citation-like tokens such as [E0]."""
+    """Return malformed evidence-style citation tokens."""
     malformed: list[str] = []
     seen: set[str] = set()
 
     for match in _EVIDENCE_LIKE_PATTERN.finditer(answer_text):
         token = match.group(0)
 
-        if _VALID_CITATION_PATTERN.fullmatch(token):
+        content = token[1:-1]
+
+        if _GROUPED_CITATION_CONTENT_PATTERN.fullmatch(content):
             continue
 
         if token in seen:
             continue
 
         seen.add(token)
+
         malformed.append(token)
 
     return malformed

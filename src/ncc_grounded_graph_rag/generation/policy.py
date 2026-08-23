@@ -42,6 +42,15 @@ def evaluate_grounding_policy(
 
     abstention = is_explicit_abstention(generation.answer_text)
 
+    if abstention and validation.citation_count > 0:
+        return GroundingPolicyReport(
+            decision="blocked",
+            is_acceptable=False,
+            is_abstention=False,
+            reason=("The answer mixes the abstention marker with cited substantive NCC content."),
+            citation_validation=validation,
+        )
+
     if context.evidence_count == 0:
         if abstention:
             return GroundingPolicyReport(

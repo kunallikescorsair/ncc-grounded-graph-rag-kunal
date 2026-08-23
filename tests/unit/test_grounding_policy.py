@@ -161,3 +161,21 @@ def test_abstention_marker_is_exact() -> None:
     assert is_explicit_abstention("INSUFFICIENT_EVIDENCE: Missing class.")
 
     assert not is_explicit_abstention("The evidence seems insufficient.")
+
+
+def test_abstention_with_substantive_citations_is_blocked() -> None:
+    """Abstention must not be mixed with a cited NCC answer."""
+    report = evaluate_grounding_policy(
+        make_generation(
+            "INSUFFICIENT_EVIDENCE: "
+            "The evidence is insufficient. "
+            "However, the requirement is X. [E1]"
+        ),
+        make_context(),
+    )
+
+    assert report.decision == "blocked"
+    assert not report.is_acceptable
+    assert not report.is_abstention
+
+    assert "mixes the abstention marker" in report.reason

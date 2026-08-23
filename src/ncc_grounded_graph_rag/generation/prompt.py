@@ -109,14 +109,20 @@ def build_grounded_prompt(
         [
             "Answer only from the NCC evidence above.",
             "",
-            "Use [E#] citations immediately after the claims they support.",
-            ("Multiple evidence records may be cited when necessary, for example [E2][E5]."),
+            ("Use [E#] citations immediately after the claims they support."),
+            ("For multiple records, use adjacent citations such as [E2][E5]."),
+            ("Do not combine multiple evidence identifiers inside one bracket such as [E2, E5]."),
             ("Do not cite an evidence identifier that is not present above."),
             ("Do not invent NCC provisions or fill gaps from memory."),
             (
-                "If the evidence does not adequately answer the "
-                "question, begin the answer exactly with "
-                f"{ABSTENTION_PREFIX}"
+                "Use the abstention marker only when the supplied "
+                "evidence cannot support a direct answer."
+            ),
+            (f"If the evidence directly answers the question, do not use {ABSTENTION_PREFIX}"),
+            (
+                "If abstaining, begin exactly with "
+                f"{ABSTENTION_PREFIX} and do not continue with "
+                "a substantive NCC answer or add [E#] citations."
             ),
         ]
     )

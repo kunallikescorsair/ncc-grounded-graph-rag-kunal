@@ -8,6 +8,8 @@ DEFAULT_OLLAMA_MODEL = "gemma3:4b"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 DEFAULT_OLLAMA_MAX_OUTPUT_TOKENS = 800
 DEFAULT_OLLAMA_CONTEXT_LENGTH = 8192
+DEFAULT_OLLAMA_TEMPERATURE = 0.0
+DEFAULT_OLLAMA_SEED = 42
 
 
 class OllamaLanguageModel:
@@ -18,6 +20,8 @@ class OllamaLanguageModel:
         model_name: str = DEFAULT_OLLAMA_MODEL,
         max_output_tokens: int = DEFAULT_OLLAMA_MAX_OUTPUT_TOKENS,
         context_length: int = DEFAULT_OLLAMA_CONTEXT_LENGTH,
+        temperature: float = DEFAULT_OLLAMA_TEMPERATURE,
+        seed: int = DEFAULT_OLLAMA_SEED,
         host: str = DEFAULT_OLLAMA_HOST,
         client: Client | None = None,
     ) -> None:
@@ -34,12 +38,20 @@ class OllamaLanguageModel:
         if context_length < 1:
             raise ValueError("context_length must be greater than or equal to 1")
 
+        if temperature < 0.0:
+            raise ValueError("temperature must be greater than or equal to 0")
+
+        if seed < 0:
+            raise ValueError("seed must be greater than or equal to 0")
+
         if not normalized_host:
             raise ValueError("Ollama host must not be empty")
 
         self._model_name = normalized_model_name
         self._max_output_tokens = max_output_tokens
         self._context_length = context_length
+        self._temperature = temperature
+        self._seed = seed
         self._host = normalized_host
 
         self._client = client if client is not None else Client(host=self._host)
@@ -58,6 +70,16 @@ class OllamaLanguageModel:
     def context_length(self) -> int:
         """Return the configured Ollama context length."""
         return self._context_length
+
+    @property
+    def temperature(self) -> float:
+        """Return the configured sampling temperature."""
+        return self._temperature
+
+    @property
+    def seed(self) -> int:
+        """Return the configured generation seed."""
+        return self._seed
 
     @property
     def host(self) -> str:
@@ -93,6 +115,8 @@ class OllamaLanguageModel:
             options={
                 "num_ctx": self._context_length,
                 "num_predict": self._max_output_tokens,
+                "temperature": self._temperature,
+                "seed": self._seed,
             },
         )
 

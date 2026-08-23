@@ -49,6 +49,10 @@ def test_default_configuration() -> None:
 
     assert model.host == DEFAULT_OLLAMA_HOST
 
+    assert model.temperature == 0.0
+
+    assert model.seed == 42
+
 
 def test_chat_receives_grounded_prompts() -> None:
     """Adapter should pass grounding prompts to Ollama."""
@@ -84,6 +88,8 @@ def test_chat_receives_grounded_prompts() -> None:
         options={
             "num_ctx": 8192,
             "num_predict": 500,
+            "temperature": 0.0,
+            "seed": 42,
         },
     )
 
