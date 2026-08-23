@@ -67,9 +67,9 @@ class FakeQAService:
     def __init__(
         self,
         *,
-        status_value: QAStatus = ("accepted"),
+        status_value: QAStatus = "accepted",
     ) -> None:
-        self.status_value = status_value
+        self.status_value: QAStatus = status_value
 
         self.questions: list[str] = []
 
@@ -110,9 +110,9 @@ class FakeQAService:
             model_name="fake-model",
             status=self.status_value,
             answer_text=answer_text,
-            policy_reason=("Fake policy reason."),
-            cited_evidence_ids=(cited_ids),
-            cited_evidence=(cited_evidence),
+            policy_reason="Fake policy reason.",
+            cited_evidence_ids=cited_ids,
+            cited_evidence=cited_evidence,
             evidence=[evidence],
             seed_k=5,
             context_limit=20,
