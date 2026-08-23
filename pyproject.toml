@@ -5,6 +5,7 @@ description = "Grounded Graph-RAG assistant for navigating the National Construc
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi[standard]>=0.141.1",
     "lxml>=6.1,<7",
     "networkx>=3.6,<4",
     "numpy>=2.5.2",
