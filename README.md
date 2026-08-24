@@ -27,12 +27,59 @@ The system does not treat the NCC as an unstructured PDF or send the entire docu
 
 ---
 
+## Demo
+
+The screenshots below follow a single question through the full application:
+
+> **What safeguards must a building provide to prevent the spread of fire?**
+
+### Grounded NCC question answering
+
+![Grounded NCC 2025 Assistant](docs/assets/screenshots/01-demo-overview.png)
+
+A user asks a multi-provision NCC question and receives an answer with explicit evidence citations and a deterministic grounding-policy outcome.
+
+The interface also exposes the active local model, retrieval configuration and pipeline timings instead of presenting the LLM as a black box.
+
+### Inspectable NCC evidence
+
+![Grounded NCC evidence](docs/assets/screenshots/02-grounded-evidence.png)
+
+Each generated `[E#]` citation resolves to a canonical NCC evidence record with:
+
+- its NCC citation path
+- SPTC identifier where available
+- record type
+- canonical record ID
+- retrieval provenance
+
+The example shows evidence reached through both direct vector retrieval and graph expansion.
+
+### Graph-RAG context
+
+![Retrieved Graph-RAG context](docs/assets/screenshots/03-graph-context.png)
+
+The production pipeline retrieves five dense vector seeds and expands them through NCC graph relationships into a bounded 20-record context.
+
+The interface exposes the resulting:
+
+- evidence IDs
+- record types
+- SPTC identifiers
+- NCC citation paths
+- graph origins
+
+This makes the retrieval process inspectable rather than hiding the context supplied to the language model.
+
+---
+
 ## Architecture
 
 ```mermaid
 flowchart TD
     A[NCC 2025 XML / XSD] --> B[Deterministic XML Parser]
     B --> C[Canonical Evidence Records]
+
     C --> D[NCC Knowledge Graph]
     C --> E[BGE Vector Index]
 
@@ -85,6 +132,12 @@ FastAPI
 Streamlit
 ```
 
+For a more detailed architecture description, see:
+
+```text
+docs/architecture.md
+```
+
 ---
 
 ## Why Graph-RAG?
@@ -101,11 +154,18 @@ Relevant information can be distributed across:
 - explanatory callouts
 - structural relationships within the NCC hierarchy
 
-Dense retrieval is effective at finding a strong initial record, but a single semantic match may not contain all supporting context.
+Dense retrieval is effective at finding strong initial records, but one semantic match may not contain all relevant supporting context.
 
 This project therefore uses vector search for **seed retrieval** and the NCC graph for **context expansion**.
 
-For example, a question about fire resistance may retrieve the primary fire provision as a vector seed, while graph traversal can add related definitions, referenced provisions, parent clauses and supporting requirements.
+For example, a fire-spread question may retrieve primary fire-resistance provisions as dense vector seeds while graph traversal adds:
+
+- parent clauses
+- related sibling provisions
+- referenced definitions
+- supporting requirements
+
+This allows the system to combine semantic relevance with document structure.
 
 ---
 
@@ -140,7 +200,112 @@ The NCC graph contains approximately:
 - **5,607 nodes**
 - **20,645 edges**
 
-Raw NCC data, processed records, generated indexes and evaluation reports are intentionally excluded from Git and are reproduced locally.
+Raw NCC data, processed records, generated indexes and evaluation reports are intentionally excluded from Git and reproduced locally.
+
+---
+
+## Canonical evidence model
+
+The central representation is `EvidenceRecord`.
+
+Important fields include:
+
+```text
+record_id
+source_id
+record_type
+xml_tag
+parent_record_id
+source_order
+source_xpath
+sptc
+number
+title
+state
+building
+climate
+category
+is_variation
+text
+citation
+citation_path
+attributes
+hrefs
+references
+asset_paths
+table_rows
+```
+
+The canonical representation gives retrieval, graph construction, evaluation and generation a common deterministic source of truth.
+
+It also preserves traceability back to the original NCC XML.
+
+For more detail, see:
+
+```text
+docs/data-contracts.md
+```
+
+---
+
+## Knowledge graph
+
+The NCC graph is implemented using a NetworkX `MultiDiGraph`.
+
+Graph relationships model structural connections including:
+
+```text
+parent
+child
+sibling
+reference
+```
+
+Graph context is not used as a replacement for dense retrieval.
+
+Instead:
+
+```text
+dense retrieval
+      ↓
+seed records
+      ↓
+graph expansion
+      ↓
+bounded grounded context
+```
+
+This allows the system to recover related records that may not independently rank highly through semantic similarity.
+
+---
+
+## Retrieval
+
+The repository implements multiple retrieval approaches:
+
+- BM25 lexical retrieval
+- BGE dense retrieval
+- hybrid reciprocal-rank fusion
+- graph-context expansion
+- topology-based reranking experiments
+- query-aware graph reranking experiments
+
+The final application uses BGE dense retrieval as the primary seed retriever.
+
+### Production retrieval configuration
+
+```text
+Embedding model:
+BAAI/bge-small-en-v1.5
+
+Seed k:
+5
+
+Graph context limit:
+20
+```
+
+The final graph-context configuration uses round-robin expansion without the experimental rerankers in the production path.
 
 ---
 
@@ -155,40 +320,65 @@ Retrieved graph evidence is converted into a deterministic context packet:
 ...
 ```
 
-The language model is instructed to answer only from the supplied evidence and cite claims using these identifiers.
+The language model is instructed to:
+
+- answer only from supplied NCC evidence
+- cite substantive claims
+- use the supplied evidence identifiers
+- avoid inventing unsupported information
+- explicitly abstain when the supplied evidence does not support an answer
 
 Example:
 
 ```text
-FRL stands for Fire Resistance Level [E1][E4].
+A building is to be provided with safeguards to prevent fire spread ... [E1].
 ```
 
 The generated answer is then processed independently of the LLM.
 
-### Citation validation
+---
+
+## Citation validation
 
 The citation validator checks that:
 
 - citation syntax is valid
-- every cited `[E#]` exists in the supplied context
+- every cited `[E#]` exists in the exact supplied context
 - malformed citations are rejected
 - unknown evidence IDs are rejected
+- the generation result corresponds to the same context used for generation
 
-Both canonical adjacent citations such as:
+Canonical adjacent citations such as:
 
 ```text
 [E1][E2]
 ```
 
-and tolerant grouped parsing such as:
+are supported.
+
+The parser also tolerates grouped citations such as:
 
 ```text
 [E1, E2]
 ```
 
-are supported by the validator.
+although the grounded prompt instructs the model to use the canonical adjacent style.
 
-### Grounding policy
+### Structural validity versus semantic support
+
+A valid citation means:
+
+> the cited evidence identifier exists in the context supplied to the model.
+
+It does **not** automatically mean:
+
+> the cited evidence semantically supports every part of the generated claim.
+
+Semantic citation quality is evaluated separately.
+
+---
+
+## Grounding policy
 
 The deterministic policy produces one of three outcomes:
 
@@ -204,15 +394,41 @@ The required abstention prefix is:
 INSUFFICIENT_EVIDENCE:
 ```
 
-This policy is deliberately deterministic and separate from the language model.
+Examples of blocking conditions include:
+
+- malformed citations
+- unknown evidence IDs
+- substantive output without evidence citations
+- attempting an answer when no evidence was supplied
+- mixing the abstention marker with cited substantive NCC content
+
+The policy is deterministic and runs outside the language model.
 
 ---
 
 ## Evaluation
 
-The system is evaluated at several different levels rather than using a single vague "accuracy" score.
+The system is evaluated at several different levels rather than using one vague "accuracy" score.
 
-### Consolidated grounded-QA benchmark
+This distinction is important because:
+
+```text
+good retrieval
+      ≠
+good generation
+
+valid citation syntax
+      ≠
+semantic citation support
+
+supported claim
+      ≠
+relevant claim
+```
+
+---
+
+## Consolidated grounded-QA benchmark
 
 Configuration:
 
@@ -226,6 +442,8 @@ Configuration:
 | Temperature | 0.0 |
 | Seed | 42 |
 
+---
+
 ### Retrieval coverage
 
 | Metric | Result |
@@ -237,6 +455,10 @@ On this manually labelled 10-query benchmark, the final graph-context pipeline r
 
 This does **not** mean the system has 100% NCC accuracy.
 
+It means that, for this small labelled benchmark, all manually identified primary and supporting records appeared in the final context.
+
+---
+
 ### Generation policy
 
 | Metric | Result |
@@ -246,7 +468,11 @@ This does **not** mean the system has 100% NCC accuracy.
 | Blocked | 0 / 10 |
 | Citation structural validity | **1.000** |
 
-Structural citation validity only establishes that the model cited evidence that actually existed in its supplied context. It does not prove that every citation semantically supports the claim.
+Structural citation validity establishes that the model cited evidence that existed in its supplied context.
+
+It does not prove that every citation semantically supports the associated claim.
+
+---
 
 ### Citation faithfulness
 
@@ -257,6 +483,17 @@ Manual review covered **48 claim-citation pairs**.
 | Strictly supported | **45.8%** |
 | Supported or partially supported | **70.8%** |
 | Unsupported citation rate | **29.2%** |
+
+Review labels were:
+
+```text
+supported
+partially_supported
+unsupported
+not_assessable
+```
+
+---
 
 ### Claim grounding
 
@@ -269,6 +506,12 @@ Manual review covered **33 generated cited claims**.
 | Unsupported only | 18.2% |
 | Over-cited | 21.2% |
 
+This metric asks:
+
+> Is the generated claim actually supported by the evidence the model cited?
+
+---
+
 ### Answer relevance
 
 | Metric | Result |
@@ -276,6 +519,19 @@ Manual review covered **33 generated cited claims**.
 | Directly relevant claims | **63.6%** |
 | Partially relevant | 24.2% |
 | Irrelevant | 12.1% |
+
+Relevance is evaluated independently from grounding.
+
+A claim can therefore be:
+
+```text
+supported and relevant
+supported but irrelevant
+unsupported but relevant
+unsupported and irrelevant
+```
+
+---
 
 ### Strict combined metric
 
@@ -290,13 +546,19 @@ A claim must be both:
 
 This stricter result is intentionally reported alongside the stronger retrieval metrics.
 
-It shows that, on this benchmark, the main remaining limitations are no longer simply "did retrieval find the labelled evidence?" but include:
+It shows that, on this benchmark, the remaining limitations are no longer simply:
+
+> Did retrieval find the labelled evidence?
+
+They include:
 
 - evidence selection
 - citation scope
 - generation faithfulness
 - over-citation
 - answer relevance
+
+---
 
 ### Benchmark latency
 
@@ -308,7 +570,7 @@ It shows that, on this benchmark, the main remaining limitations are no longer s
 
 Latency was measured using the local `gemma3:4b` Ollama generation pipeline.
 
-Individual warm runs can be substantially faster, so the benchmark average is reported instead of cherry-picking the fastest run.
+Individual warm interactive runs can be substantially faster, so the benchmark average is reported rather than selected fast runs.
 
 ---
 
@@ -316,18 +578,29 @@ Individual warm runs can be substantially faster, so the benchmark average is re
 
 Manual review identified recurring failure modes:
 
-- `scope_drift_between_similar_provisions`
-- `normative_strengthening`
-- `omitted_exception_or_qualification`
-- `incorrect_cross_reference`
-- `distorted_definition`
-- `heading_only_citation`
-- `irrelevant_over_citation`
-- `answer_relevance_drift`
+```text
+scope_drift_between_similar_provisions
+normative_strengthening
+omitted_exception_or_qualification
+incorrect_cross_reference
+distorted_definition
+heading_only_citation
+irrelevant_over_citation
+answer_relevance_drift
+```
 
-These findings influenced the project architecture.
+These findings influenced how the application is presented.
 
-For example, the application exposes cited evidence and retrieved graph context instead of presenting model output as an opaque answer.
+The interface exposes:
+
+- the generated answer
+- the grounding-policy outcome
+- cited evidence
+- canonical citation paths
+- graph provenance
+- complete retrieved context
+
+instead of presenting model output as an opaque authoritative answer.
 
 ---
 
@@ -336,44 +609,30 @@ For example, the application exposes cited evidence and retrieved graph context 
 Question:
 
 ```text
-What does FRL mean?
+What safeguards must a building provide to prevent the spread of fire?
 ```
 
-Example answer:
+The assistant can retrieve evidence such as:
 
 ```text
-FRL stands for Fire Resistance Level [E1][E4][E5].
-```
-
-The application then exposes the cited canonical evidence records, including entries such as:
-
-```text
-[E1]
-NCC 2025 Volume One
-Definitions > Abbreviations > FRL
-
-FRL Fire Resistance Level
+C1F2 Prevention of fire spread
 ```
 
 and:
 
 ```text
-[E4]
-Definitions > Glossary > Fire-resistance level (FRL)
+C1P2 Spread of fire
 ```
 
-The Streamlit interface also shows:
+along with related smoke-management provisions and referenced definitions.
 
-- grounding-policy result
-- cited NCC evidence
-- record type
-- NCC citation path
-- graph retrieval origins
-- retrieved-record count
-- vector-seed count
-- retrieval latency
-- generation latency
-- complete graph-context inspection
+A generated answer cites the request-local evidence identifiers:
+
+```text
+... prevent fire spread ... [E1][E2][E5] ...
+```
+
+The UI then resolves those IDs back to their canonical NCC records so the user can inspect the source evidence.
 
 ---
 
@@ -383,14 +642,23 @@ The Streamlit interface also shows:
 ncc-grounded-graph-rag-kunal/
 ├── data/
 │   ├── raw/                    # NCC source bundle (not committed)
+│   ├── interim/                # generated intermediate data
 │   ├── processed/              # canonical records (generated)
 │   └── sources/                # source metadata
+│
+├── artifacts/
+│   ├── evaluations/            # generated evaluation artifacts
+│   ├── graphs/                 # generated graph artifacts
+│   ├── indexes/                # persisted vector indexes
+│   └── reports/                # generated benchmark reports
 │
 ├── evaluation/
 │   ├── golden/                 # manually labelled evaluation queries
 │   └── reviews/                # manual grounding/relevance reviews
 │
 ├── docs/
+│   ├── assets/
+│   │   └── screenshots/
 │   ├── architecture.md
 │   ├── data-contracts.md
 │   ├── evaluation-plan.md
@@ -400,15 +668,22 @@ ncc-grounded-graph-rag-kunal/
 ├── notebooks/                  # exploratory analysis only
 │
 ├── scripts/
+│   ├── ask_ncc.py
+│   ├── build_benchmark_summary.py
 │   ├── build_canonical_records.py
+│   ├── build_citation_review_dataset.py
+│   ├── build_claim_relevance_review.py
+│   ├── build_data_inventory.py
 │   ├── build_graph.py
 │   ├── build_vector_index.py
-│   ├── evaluate_retrieval.py
+│   ├── evaluate_citation_review.py
+│   ├── evaluate_claim_grounding.py
+│   ├── evaluate_claim_relevance.py
 │   ├── evaluate_graph_context.py
 │   ├── evaluate_grounded_qa.py
-│   ├── build_benchmark_summary.py
-│   ├── ask_ncc.py
-│   └── run_api.py
+│   ├── evaluate_retrieval.py
+│   ├── run_api.py
+│   └── ...
 │
 ├── src/ncc_grounded_graph_rag/
 │   ├── ingestion/              # NCC XML inspection and parsing
@@ -416,17 +691,24 @@ ncc-grounded-graph-rag-kunal/
 │   ├── validation/             # record and graph integrity
 │   ├── graph/                  # graph construction and traversal
 │   ├── retrieval/              # lexical, dense, hybrid and Graph-RAG
-│   ├── generation/             # prompts, LLM adapters, citations, policy
+│   ├── generation/             # prompts, LLM adapters, citations and policy
 │   ├── evaluation/             # benchmark and review metrics
-│   ├── application/            # stable QA service
+│   ├── application/            # stable grounded QA service
 │   ├── api/                    # FastAPI layer
-│   └── ui/                     # Streamlit HTTP client and interface
+│   └── ui/                     # Streamlit client and interface
 │
 └── tests/
+    ├── test_smoke.py
     └── unit/
 ```
 
-The notebooks are exploratory only. Reusable implementation lives under `src/`.
+The notebooks are exploratory only.
+
+Reusable implementation lives under:
+
+```text
+src/
+```
 
 ---
 
@@ -445,7 +727,7 @@ The notebooks are exploratory only. Reusable implementation lives under `src/`.
 
 - Sentence Transformers
 - `BAAI/bge-small-en-v1.5`
-- cosine similarity
+- dense vector similarity
 - BM25
 - reciprocal-rank fusion experiments
 - graph traversal and context expansion
@@ -457,7 +739,7 @@ The notebooks are exploratory only. Reusable implementation lives under `src/`.
 - optional OpenAI adapter
 - deterministic grounded prompts
 - evidence-level citation validation
-- deterministic abstention / blocking policy
+- deterministic abstention and blocking policy
 
 ### Application
 
@@ -495,7 +777,29 @@ uv sync
 ollama pull gemma3:4b
 ```
 
-The default production path uses local Ollama generation and does not require a paid LLM API.
+The default application path uses local Ollama generation and does not require a paid LLM API.
+
+---
+
+## Environment configuration
+
+An example environment file is provided:
+
+```text
+.env.example
+```
+
+The Streamlit application can optionally target another FastAPI address using:
+
+```bash
+NCC_API_URL=http://127.0.0.1:8000
+```
+
+When this environment variable is not set, the UI defaults to:
+
+```text
+http://127.0.0.1:8000
+```
 
 ---
 
@@ -517,15 +821,15 @@ schema/
 
 Raw NCC data is deliberately excluded from the Git repository.
 
-Generated canonical records, vector indexes, graphs and benchmark reports are also excluded from Git so that they are treated as reproducible artifacts rather than source code.
+Generated canonical records, vector indexes, graphs and benchmark reports are also excluded from Git so they are treated as reproducible artifacts rather than source code.
 
 ---
 
 ## Build the local artifacts
 
-The repository contains reproducible scripts for each major pipeline stage.
+The repository contains scripts for the major pipeline stages.
 
-A typical build sequence is:
+A typical local build sequence is:
 
 ```bash
 uv run python scripts/build_data_inventory.py
@@ -537,7 +841,15 @@ uv run python scripts/validate_graph.py
 uv run python scripts/build_vector_index.py
 ```
 
-The production application expects the canonical record corpus and persisted BGE vector index to exist locally.
+The production application expects at least:
+
+```text
+data/processed/canonical_records.jsonl
+
+artifacts/indexes/ncc_bge_small_en_v1_5.npz
+```
+
+to exist locally.
 
 ---
 
@@ -550,13 +862,15 @@ uv run python scripts/ask_ncc.py \
   "What does FRL mean?"
 ```
 
-For the complete machine-readable application response:
+For the complete machine-readable response:
 
 ```bash
 uv run python scripts/ask_ncc.py \
   "What does FRL mean?" \
   --json
 ```
+
+The CLI uses the same production application service as the HTTP application.
 
 ---
 
@@ -582,13 +896,13 @@ GET  /config
 POST /ask
 ```
 
-Interactive OpenAPI documentation is available locally at:
+Interactive OpenAPI documentation is available at:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-Example:
+### Example request
 
 ```bash
 curl -X POST \
@@ -616,23 +930,35 @@ Then open:
 http://localhost:8501
 ```
 
-The UI communicates with FastAPI over HTTP. It does not import or bypass the application pipeline.
+The UI communicates with FastAPI over HTTP.
 
-This separation keeps the architecture:
+It does not directly import or bypass the production QA pipeline.
+
+The runtime separation is:
 
 ```text
-UI
- ↓ HTTP
+Streamlit UI
+     ↓ HTTP
 FastAPI
- ↓
+     ↓
 NCCQAService
- ↓
-Retrieval + Graph-RAG + Generation + Grounding
+     ↓
+Vector Retrieval
+     ↓
+Graph Expansion
+     ↓
+Grounded Generation
+     ↓
+Citation Validation
+     ↓
+Grounding Policy
 ```
 
 ---
 
 ## Run the tests
+
+Run the complete test suite:
 
 ```bash
 uv run pytest
@@ -644,15 +970,26 @@ Current suite:
 210 passed
 ```
 
-Full quality gate:
+### Production-code quality gate
+
+The notebooks are exploratory and are intentionally excluded from the production-code Ruff gate.
+
+Run:
 
 ```bash
-uv run ruff format . && \
-uv run ruff check . --fix && \
-uv run ruff format . && \
-uv run ruff check . && \
+uv run ruff format --check src tests scripts && \
+uv run ruff check src tests scripts && \
 uv run mypy src tests scripts && \
 uv run pytest
+```
+
+Expected result:
+
+```text
+Ruff formatting clean
+Ruff lint clean
+mypy clean
+210 tests passed
 ```
 
 The project uses strict mypy configuration.
@@ -663,7 +1000,7 @@ The project uses strict mypy configuration.
 
 The repository separates retrieval evaluation from generation evaluation.
 
-Examples include:
+Important scripts include:
 
 ```text
 scripts/evaluate_retrieval.py
@@ -699,27 +1036,64 @@ That distinction is particularly important for RAG evaluation.
 
 The source is structured XML.
 
-Where the NCC explicitly provides hierarchy, identifiers and references, the project extracts these deterministically rather than asking an LLM to rediscover them.
+Where the NCC explicitly provides hierarchy, identifiers and references, the project extracts those structures deterministically rather than asking an LLM to rediscover them.
+
+---
+
+### Canonical evidence before retrieval
+
+All downstream components operate on a stable evidence representation rather than repeatedly parsing raw XML.
+
+This simplifies:
+
+- retrieval
+- graph construction
+- evaluation
+- citation mapping
+- application responses
+
+---
 
 ### BGE for seed retrieval
 
-Dense retrieval performed strongly on the manually labelled retrieval benchmark and became the production seed retriever.
+Dense BGE retrieval performed strongly on the manually labelled retrieval benchmark and became the production seed retriever.
 
 BM25 and hybrid reciprocal-rank-fusion implementations remain in the repository as evaluated alternatives.
+
+---
 
 ### Graph expansion after retrieval
 
 The graph is used to recover structurally related evidence that may not rank highly through semantic similarity alone.
 
-### Stable evidence IDs
-
-Generation receives ordered evidence with deterministic IDs:
+This separates:
 
 ```text
-E1, E2, E3, ...
+semantic candidate discovery
+```
+
+from:
+
+```text
+structural context recovery
+```
+
+---
+
+### Stable evidence IDs
+
+Generation receives ordered evidence with deterministic request-local IDs:
+
+```text
+E1
+E2
+E3
+...
 ```
 
 This allows model citations to resolve directly back to canonical NCC records.
+
+---
 
 ### Local model by default
 
@@ -731,15 +1105,59 @@ gemma3:4b
 
 through Ollama.
 
-An OpenAI adapter is also implemented, but the main demo can run locally without paid generation.
+An OpenAI adapter is also implemented, but the main application can run locally without paid generation.
 
-### Thin API and UI layers
+---
 
-The FastAPI route calls the stable application service rather than implementing retrieval itself.
+### Provider-neutral generation
 
-Similarly, the Streamlit application communicates with FastAPI over HTTP.
+`GroundedAnswerGenerator` depends on a language-model protocol rather than a specific external API.
 
-This keeps retrieval, generation and UI concerns separated.
+This allows model adapters to change without rewriting:
+
+- context construction
+- prompting
+- citation validation
+- grounding policy
+- application logic
+
+---
+
+### Thin application boundaries
+
+`NCCQAService` acts as the stable application boundary.
+
+FastAPI does not implement retrieval or model logic.
+
+Similarly, Streamlit communicates with FastAPI over HTTP.
+
+This keeps:
+
+```text
+retrieval
+generation
+application
+HTTP
+UI
+```
+
+as separate concerns.
+
+---
+
+### Evaluation beyond retrieval recall
+
+The project deliberately does not stop evaluation after retrieval.
+
+It separately evaluates:
+
+- context recall
+- citation structure
+- citation faithfulness
+- claim grounding
+- answer relevance
+
+This exposes failures that would be hidden by reporting only retrieval metrics.
 
 ---
 
@@ -751,7 +1169,8 @@ It is **not**:
 
 - a compliance certification system
 - a substitute for the official NCC
-- legal or professional building advice
+- legal advice
+- professional building advice
 - proof that a generated answer is universally correct
 
 Known limitations include:
@@ -771,7 +1190,15 @@ The evaluation results are intentionally reported with these limitations rather 
 
 ## Responsible use
 
-For decisions involving building compliance, design approval, certification, safety or legal interpretation, users should verify information against the official NCC and appropriate qualified professionals.
+For decisions involving:
+
+- building compliance
+- design approval
+- certification
+- engineering safety
+- legal interpretation
+
+users should verify information against the official NCC and appropriate qualified professionals.
 
 The assistant is intended to help users **navigate and inspect relevant NCC evidence**, not replace authoritative interpretation.
 
@@ -781,9 +1208,20 @@ See:
 docs/responsible-ai.md
 docs/evaluation-plan.md
 docs/data-contracts.md
+docs/architecture.md
 ```
 
 for additional project documentation.
+
+---
+
+## Data and content considerations
+
+NCC source content is not committed to this repository.
+
+The local source bundle is treated as external source data and the repository stores only code, evaluation definitions and documentation necessary to reproduce the technical pipeline.
+
+Users are responsible for obtaining and using NCC material in accordance with the relevant source terms and rights.
 
 ---
 
@@ -792,16 +1230,19 @@ for additional project documentation.
 Potential extensions include:
 
 - larger manually reviewed NCC evaluation sets
+- explicit unanswerable-query benchmarks
 - improved evidence selection after graph expansion
 - citation entailment scoring
 - claim-level generation constraints
 - explicit state and building-class filtering
-- better handling of NCC variations and exceptions
+- improved handling of NCC variations and exceptions
 - context compression
-- smaller/faster local models
+- smaller and faster local models
+- broader local-model comparison
 - persistent production deployment
 - richer graph visualisation in the UI
-- support for additional NCC volumes
+- additional NCC volumes
+- domain-expert evaluation
 
 ---
 
@@ -811,19 +1252,34 @@ The current implementation includes:
 
 - deterministic NCC ingestion
 - canonical evidence modelling
+- record-integrity validation
 - graph construction and validation
-- lexical, vector and hybrid retrieval
+- lexical retrieval
+- dense vector retrieval
+- hybrid retrieval experiments
 - Graph-RAG expansion
+- graph-reranking experiments
 - grounded local generation
+- optional OpenAI generation adapter
 - citation validation
-- deterministic grounding policy
-- retrieval and generation evaluation
-- production application service
-- FastAPI API
+- deterministic grounding and abstention policy
+- retrieval evaluation
+- graph-context evaluation
+- end-to-end grounded-QA evaluation
+- manual citation-faithfulness review
+- claim-grounding evaluation
+- answer-relevance evaluation
+- consolidated benchmark reporting
+- production QA application service
+- CLI interface
+- FastAPI service
 - Streamlit demo
-- 210 automated tests
+- technical documentation
+- **210 automated tests**
 
-The remaining work is primarily documentation, presentation and broader evaluation rather than creation of another parallel RAG pipeline.
+The project is now a complete local portfolio prototype.
+
+The main opportunities for further work are broader evaluation, generation-quality improvements and deployment rather than creation of another parallel RAG pipeline.
 
 ---
 
@@ -831,4 +1287,6 @@ The remaining work is primarily documentation, presentation and broader evaluati
 
 This repository is an independent technical project built for research, learning and software-engineering demonstration purposes.
 
-NCC content belongs to its respective rights holders. The National Construction Code should be accessed and interpreted through its official sources for authoritative use.
+NCC content belongs to its respective rights holders.
+
+The National Construction Code should be accessed and interpreted through its official sources for authoritative use.
