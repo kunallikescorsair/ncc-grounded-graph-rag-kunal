@@ -1283,6 +1283,24 @@ The main opportunities for further work are broader evaluation, generation-quali
 
 ---
 
+## License and attribution
+
+The original software in this repository is released under the **MIT License**.
+
+National Construction Code content is external material and is not relicensed
+under the project's MIT License. Raw NCC source files are not distributed by
+this repository.
+
+See:
+
+```text
+LICENSE
+THIRD_PARTY_NOTICES.md
+data/README.md
+```
+
+for software licensing, NCC attribution and data-handling details.
+
 ## Disclaimer
 
 This repository is an independent technical project built for research, learning and software-engineering demonstration purposes.
